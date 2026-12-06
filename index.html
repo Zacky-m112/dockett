@@ -63,6 +63,19 @@
     .plus { color: #4ade80; font-weight: 700; }
     .minus { color: #f87171; font-weight: 700; }
     .hidden { display: none; }
+
+    .tx-right { display: flex; align-items: center; gap: 10px; }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      width: auto;
+      margin-top: 0;
+    }
+    
   </style>
 </head>
 <body>
@@ -193,8 +206,11 @@ const firebaseConfig = {
               <div style="font-weight:600; font-size:14px">${tx.desc}</div>
               <small style="color:var(--muted)">${who} • ${tx.date}</small>
             </div>
-            <div class="${tx.type === 'income' ? 'plus' : 'minus'}">
-              ${tx.type === 'income' ? '+' : '-'}${rp(tx.amount)}
+            <div class="tx-right">
+              <div class="${tx.type === 'income' ? 'plus' : 'minus'}">
+                ${tx.type === 'income' ? '+' : '-'}${rp(tx.amount)}
+              </div>
+              <button class="del-btn" onclick="deleteTransaction(${tx.id})">✕</button>
             </div>
           </div>`;
       });
@@ -253,6 +269,13 @@ const firebaseConfig = {
       const desc = document.getElementById('txDesc').value.trim() || (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
       const amount = Number(document.getElementById('txAmount').value.replace(/\D/g, ''));
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
+
+    window.deleteTransaction = (id) => {
+      if (!confirm('Hapus catatan transaksi ini?')) return;
+      state.transactions = state.transactions.filter(tx => tx.id !== id);
+      render();
+      pushToCloud();
+    };
 
       state.transactions.push({
         id: Date.now(), type, owner, desc, amount,
