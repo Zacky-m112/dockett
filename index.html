@@ -114,7 +114,11 @@ const firebaseConfig = {
     };
 
     const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-
+    window.formatRupiahInput = (el) => {
+  let angka = el.value.replace(/\D/g, '');
+  el.value = angka ? 'Rp ' + Number(angka).toLocaleString('id-ID') : '';
+};
+    
     function updateNetBadge() {
       const el = document.getElementById('netStatus');
       el.textContent = navigator.onLine ? 'Online • Tersinkron' : 'Offline • Tersimpan Lokal';
@@ -212,7 +216,7 @@ const firebaseConfig = {
       const type = document.getElementById('txType').value;
       const owner = document.getElementById('txOwner').value;
       const desc = document.getElementById('txDesc').value.trim() || (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
-      const amount = Number(document.getElementById('txAmount').value);
+      const amount = Number(document.getElementById('txAmount').value.replace(/\D/g, ''));
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
 
       state.transactions.push({
