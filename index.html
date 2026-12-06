@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DompetKita</title>
+  <title>DocketPay</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0d9488" />
   <style>
@@ -35,8 +35,8 @@
   <div class="container">
     <!-- SETUP RUANG -->
     <div id="setupView" class="card">
-      <h2 style="margin-top:0">DompetKita</h2>
-      <p style="color:var(--muted); font-size:14px">Catat saldo gabungan & pembagian jatah berdua.</p>
+      <h2 style="margin-top:0">DocketPay</h2>
+      <p style="color:var(--muted); font-size:14px">Catat saldo gabungan.</p>
       <input id="roomInput" placeholder="Kode Ruang (misal: KITA2026)" />
       <input id="p1Input" placeholder="Nama Orang 1 (misal: Aku)" />
       <input id="p2Input" placeholder="Nama Orang 2 (misal: Dia)" />
@@ -79,8 +79,8 @@
           <option value="p2" id="optP2">Atas Nama Orang 2</option>
           <option value="split" id="optSplit">Patungan Berdua (Bagi Rata)</option>
         </select>
-        <input id="txDesc" placeholder="Keterangan (misal: Makan siang, Titip saldo)" />
-        <input id="txAmount" type="number" placeholder="Nominal (contoh: 50000)" />
+        <input id="txDesc" placeholder="Keterangan" />
+        <input id="txAmount" type="text" inputmode="numeric" placeholder="" oninput="formatRupiahInput(this)" />
         <button onclick="addTransaction()">Simpan Catatan</button>
       </div>
 
