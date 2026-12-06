@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetkita-v1';
+const CACHE_NAME = 'docketpay-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
