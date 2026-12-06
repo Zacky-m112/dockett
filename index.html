@@ -59,16 +59,15 @@
 </head>
 <body>
   <div class="container">
-    <!-- SETUP RUANG -->
-    <div id="setupView" class="card">
-      <h2 style="margin-top:0">DocketPay</h2>
-      <p style="color:var(--muted); font-size:14px">Catat saldo gabungan.</p>
-      <input id="roomInput" placeholder="Kode Ruang (misal: KITA2026)" />
-      <input id="p1Input" placeholder="Nama Orang 1 (misal: Aku)" />
-      <input id="p2Input" placeholder="Nama Orang 2 (misal: Dia)" />
-      <button onclick="enterRoom()">Masuk ke Dompet</button>
-    </div>
-
+    <!-- LANGSUNG DASHBOARD UTAMA TANPA LOGIN RUANG -->
+    <div id="appView">
+      <div class="header">
+        <div>
+          <strong>DocketPay</strong>
+          <div style="font-size:12px; color:var(--muted)">Docket</div>
+        </div>
+        <span id="netStatus" class="badge online">Online</span>
+      </div>
     <!-- DASHBOARD UTAMA -->
     <div id="appView" class="hidden">
       <div class="header">
