@@ -1,6 +1,6 @@
 {
-  "name": "DompetKita - Catatan Keuangan Berdua",
-  "short_name": "DompetKita",
+  "name": "DocketPay - Catatan Keuangan",
+  "short_name": "DocketPay",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",
