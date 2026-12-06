@@ -275,7 +275,6 @@ const firebaseConfig = {
       state.transactions = state.transactions.filter(tx => tx.id !== id);
       render();
       pushToCloud();
-    };
 
       state.transactions.push({
         id: Date.now(), type, owner, desc, amount,
