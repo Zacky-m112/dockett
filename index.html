@@ -193,7 +193,8 @@ const firebaseConfig = {
       const listEl = document.getElementById('txList');
       listEl.innerHTML = '';
 
-      state.transactions.slice().reverse().forEach(tx => {
+      state.transactions.slice().reverse().forEach((tx, revIdx) => {
+        const originalIdx = state.transactions.length - 1 - revIdx;
         const sign = tx.type === 'income' ? 1 : -1;
         if (tx.owner === 'p1') b1 += sign * tx.amount;
         else if (tx.owner === 'p2') b2 += sign * tx.amount;
@@ -210,7 +211,7 @@ const firebaseConfig = {
               <div class="${tx.type === 'income' ? 'plus' : 'minus'}">
                 ${tx.type === 'income' ? '+' : '-'}${rp(tx.amount)}
               </div>
-              <button class="del-btn" onclick="deleteTransaction(${tx.id})">✕</button>
+              <button type="button" class="del-btn" data-idx="${originalIdx}">✕</button>
             </div>
           </div>`;
       });
@@ -269,13 +270,7 @@ const firebaseConfig = {
       const desc = document.getElementById('txDesc').value.trim() || (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
       const amount = Number(document.getElementById('txAmount').value.replace(/\D/g, ''));
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
-
-    window.deleteTransaction = (id) => {
-      if (!confirm('Hapus catatan transaksi ini?')) return;
-      state.transactions = state.transactions.filter(tx => tx.id !== id);
-      render();
-      pushToCloud();
-
+      
       state.transactions.push({
         id: Date.now(), type, owner, desc, amount,
         date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
@@ -285,6 +280,16 @@ const firebaseConfig = {
       render();
       pushToCloud();
     };
+
+    document.getElementById('txList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.del-btn');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-idx'));
+      if (!confirm('Hapus catatan transaksi ini?')) return;
+      state.transactions.splice(idx, 1);
+      render();
+      pushToCloud();
+    });
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
     updateNetBadge();
