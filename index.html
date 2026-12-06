@@ -6,7 +6,7 @@
   <title>DocketPay</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
-<style>
+  <style>
     :root {
       --primary: #14b8a6;
       --bg: #0f172a;
@@ -49,7 +49,15 @@
     input::placeholder { color: #64748b; }
     input:focus, select:focus { outline: none; border-color: var(--primary); }
     button { background: var(--primary); color: #042f2e; border: none; font-weight: 700; cursor: pointer; }
-    button:active { opacity: 0.9; }
+    button.secondary { background: var(--sub); color: var(--text); font-weight: 600; }
+    .edit-btn {
+      font-size: 12px;
+      color: var(--primary);
+      cursor: pointer;
+      display: inline-block;
+      margin-top: 2px;
+      text-decoration: underline;
+    }
     .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .tx-item:last-child { border-bottom: none; }
     .plus { color: #4ade80; font-weight: 700; }
@@ -59,60 +67,63 @@
 </head>
 <body>
   <div class="container">
-    <!-- LANGSUNG DASHBOARD UTAMA TANPA LOGIN RUANG -->
-    <div id="appView">
-      <div class="header">
-        <div>
-          <strong>DocketPay</strong>
-          <div style="font-size:12px; color:var(--muted)">Docket</div>
-        </div>
-        <span id="netStatus" class="badge online">Online</span>
+    <!-- HEADER -->
+    <div class="header">
+      <div>
+        <strong>DocketPay</strong>
+        <div><span class="edit-btn" onclick="toggleEditNames()">Ubah Nama</span></div>
       </div>
-    <!-- DASHBOARD UTAMA -->
-    <div id="appView" class="hidden">
-      <div class="header">
-        <div>
-          <strong id="roomTitle">Ruang</strong>
-          <div style="font-size:12px; color:var(--muted); cursor:pointer" onclick="leaveRoom()">Ganti Ruang</div>
-        </div>
-        <span id="netStatus" class="badge online">Online</span>
-      </div>
+      <span id="netStatus" class="badge online">Online</span>
+    </div>
 
-      <div class="card">
-        <small style="color:var(--muted)">Total Saldo Gabungan</small>
-        <div class="saldo-total" id="totalBalance">Rp 0</div>
-        <div class="grid-2">
-          <div class="sub-card">
-            <small id="labelP1">Orang 1</small>
-            <strong id="balP1">Rp 0</strong>
-          </div>
-          <div class="sub-card">
-            <small id="labelP2">Orang 2</small>
-            <strong id="balP2">Rp 0</strong>
-          </div>
+    <!-- PANEL UBAH NAMA (MUNCUL SAAT DIKLIK "UBAH NAMA") -->
+    <div id="editNameBox" class="card hidden">
+      <strong>Ubah Nama Pengguna</strong>
+      <input id="editP1" placeholder="Nama Orang 1" />
+      <input id="editP2" placeholder="Nama Orang 2" />
+      <div class="grid-2">
+        <button class="secondary" onclick="toggleEditNames()">Batal</button>
+        <button onclick="saveNames()">Simpan Nama</button>
+      </div>
+    </div>
+
+    <!-- KARTU SALDO -->
+    <div class="card">
+      <small style="color:var(--muted)">Total Saldo Gabungan</small>
+      <div class="saldo-total" id="totalBalance">Rp 0</div>
+      <div class="grid-2">
+        <div class="sub-card">
+          <small id="labelP1">Jatah Zacky</small>
+          <strong id="balP1">Rp 0</strong>
+        </div>
+        <div class="sub-card">
+          <small id="labelP2">Jatah Tsani</small>
+          <strong id="balP2">Rp 0</strong>
         </div>
       </div>
+    </div>
 
-      <div class="card">
-        <strong>Catat Transaksi</strong>
-        <select id="txType" onchange="toggleSplit()">
-          <option value="expense">Pengeluaran (-)</option>
-          <option value="income">Pemasukan (+)</option>
-        </select>
-        <select id="txOwner">
-          <option value="p1" id="optP1">Atas Nama Orang 1</option>
-          <option value="p2" id="optP2">Atas Nama Orang 2</option>
-          <option value="split" id="optSplit">Patungan Berdua (Bagi Rata)</option>
-        </select>
-        <input id="txDesc" placeholder="Keterangan" />
-        <input id="txAmount" type="text" inputmode="numeric" placeholder="" oninput="formatRupiahInput(this)" />
-        <button onclick="addTransaction()">Simpan Catatan</button>
-      </div>
+    <!-- FORM CATAT TRANSAKSI -->
+    <div class="card">
+      <strong>Catat Transaksi</strong>
+      <select id="txType" onchange="toggleSplit()">
+        <option value="expense">Pengeluaran (-)</option>
+        <option value="income">Pemasukan (+)</option>
+      </select>
+      <select id="txOwner">
+        <option value="p1" id="optP1">Khusus Zacky</option>
+        <option value="p2" id="optP2">Khusus Tsani</option>
+        <option value="split" id="optSplit">Patungan Berdua (Bagi Rata)</option>
+      </select>
+      <input id="txDesc" placeholder="Keterangan (misal: Makan siang, Titip saldo)" />
+      <input id="txAmount" type="text" inputmode="numeric" placeholder="Nominal (contoh: Rp 200.000)" oninput="formatRupiahInput(this)" />
+      <button onclick="addTransaction()">Simpan Catatan</button>
+    </div>
 
-      <div class="card">
-        <strong>Riwayat Transaksi</strong>
-        <div id="txList" style="margin-top:8px"></div>
-      </div>
+    <!-- RIWAYAT TRANSAKSI -->
+    <div class="card">
+      <strong>Riwayat Transaksi</strong>
+      <div id="txList" style="margin-top:8px"></div>
     </div>
   </div>
 
@@ -121,29 +132,35 @@
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // TEMPEL KONFIGURASI FIREBASE KAMU DI SINI:
-const firebaseConfig = {
-  apiKey: "AIzaSyDxi0govDBrwnuHvOswUTJpNJ4stC-Qli0",
-  authDomain: "dompetkita-63f17.firebaseapp.com",
-  projectId: "dompetkita-63f17",
-  storageBucket: "dompetkita-63f17.firebasestorage.app",
-  messagingSenderId: "725237895857",
-  appId: "1:725237895857:web:19e85b4d67b733cdb6c890",
-  measurementId: "G-J5GNWKW007"
-};
+    const firebaseConfig = {
+      apiKey: "ISI_API_KEY_KAMU",
+      authDomain: "ISI_PROJECT_ID.firebaseapp.com",
+      projectId: "ISI_PROJECT_ID",
+      storageBucket: "ISI_PROJECT_ID.appspot.com",
+      messagingSenderId: "ISI_SENDER_ID",
+      appId: "ISI_APP_ID"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    let state = JSON.parse(localStorage.getItem('dompetkita_state')) || {
-      room: '', p1: 'Aku', p2: 'Dia', transactions: []
+    // RUANG KHUSUS BERDUA (LANGSUNG TERBUKA TANPA LOGIN)
+    const PRIVATE_ROOM_ID = 'ZACKY_TSANI_PRIVATE_2026';
+
+    let state = JSON.parse(localStorage.getItem('docketpay_state')) || {
+      room: PRIVATE_ROOM_ID,
+      p1: 'Zacky',
+      p2: 'Tsani',
+      transactions: []
     };
 
     const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
     window.formatRupiahInput = (el) => {
-  let angka = el.value.replace(/\D/g, '');
-  el.value = angka ? 'Rp ' + Number(angka).toLocaleString('id-ID') : '';
-};
-    
+      let angka = el.value.replace(/\D/g, '');
+      el.value = angka ? 'Rp ' + Number(angka).toLocaleString('id-ID') : '';
+    };
+
     function updateNetBadge() {
       const el = document.getElementById('netStatus');
       el.textContent = navigator.onLine ? 'Online • Tersinkron' : 'Offline • Tersimpan Lokal';
@@ -153,14 +170,6 @@ const firebaseConfig = {
     window.addEventListener('offline', updateNetBadge);
 
     function render() {
-      if (!state.room) {
-        document.getElementById('setupView').classList.remove('hidden');
-        document.getElementById('appView').classList.add('hidden');
-        return;
-      }
-      document.getElementById('setupView').classList.add('hidden');
-      document.getElementById('appView').classList.remove('hidden');
-      document.getElementById('roomTitle').textContent = 'Ruang: ' + state.room;
       document.getElementById('labelP1').textContent = 'Jatah ' + state.p1;
       document.getElementById('labelP2').textContent = 'Jatah ' + state.p2;
       document.getElementById('optP1').textContent = 'Khusus ' + state.p1;
@@ -195,41 +204,41 @@ const firebaseConfig = {
     }
 
     async function pushToCloud() {
-      localStorage.setItem('dompetkita_state', JSON.stringify(state));
-      if (!state.room || !navigator.onLine) return;
+      localStorage.setItem('docketpay_state', JSON.stringify(state));
+      if (!navigator.onLine) return;
       try {
-        await setDoc(doc(db, 'rooms', state.room), state);
+        await setDoc(doc(db, 'rooms', PRIVATE_ROOM_ID), state);
       } catch (e) { console.warn('Menunggu koneksi untuk sinkronisasi'); }
     }
 
     function listenCloud() {
-      if (!state.room) return;
-      onSnapshot(doc(db, 'rooms', state.room), (snap) => {
+      onSnapshot(doc(db, 'rooms', PRIVATE_ROOM_ID), (snap) => {
         if (snap.exists()) {
           state = snap.data();
-          localStorage.setItem('dompetkita_state', JSON.stringify(state));
+          localStorage.setItem('docketpay_state', JSON.stringify(state));
           render();
         }
       });
     }
 
-    window.enterRoom = () => {
-      const room = document.getElementById('roomInput').value.trim().toUpperCase();
-      const p1 = document.getElementById('p1Input').value.trim() || 'Aku';
-      const p2 = document.getElementById('p2Input').value.trim() || 'Dia';
-      if (!room) return alert('Isi kode ruang dulu!');
-      state = { room, p1, p2, transactions: [] };
-      pushToCloud();
-      listenCloud();
-      render();
+    window.toggleEditNames = () => {
+      const box = document.getElementById('editNameBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('editP1').value = state.p1;
+        document.getElementById('editP2').value = state.p2;
+      }
     };
 
-    window.leaveRoom = () => {
-      if (confirm('Keluar dari ruang ini?')) {
-        state = { room: '', p1: 'Aku', p2: 'Dia', transactions: [] };
-        localStorage.removeItem('dompetkita_state');
-        render();
-      }
+    window.saveNames = () => {
+      const newP1 = document.getElementById('editP1').value.trim();
+      const newP2 = document.getElementById('editP2').value.trim();
+      if (!newP1 || !newP2) return alert('Nama tidak boleh kosong');
+      state.p1 = newP1;
+      state.p2 = newP2;
+      document.getElementById('editNameBox').classList.add('hidden');
+      render();
+      pushToCloud();
     };
 
     window.toggleSplit = () => {
