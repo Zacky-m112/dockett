@@ -93,11 +93,11 @@
       <div class="saldo-total" id="totalBalance">Rp 0</div>
       <div class="grid-2">
         <div class="sub-card">
-          <small id="labelP1">Jatah Zacky</small>
+          <small id="labelP1">Zacky</small>
           <strong id="balP1">Rp 0</strong>
         </div>
         <div class="sub-card">
-          <small id="labelP2">Jatah Tsani</small>
+          <small id="labelP2">Tsani</small>
           <strong id="balP2">Rp 0</strong>
         </div>
       </div>
@@ -111,9 +111,9 @@
         <option value="income">Pemasukan (+)</option>
       </select>
       <select id="txOwner">
-        <option value="p1" id="optP1">Khusus Zacky</option>
-        <option value="p2" id="optP2">Khusus Tsani</option>
-        <option value="split" id="optSplit">Patungan Berdua (Bagi Rata)</option>
+        <option value="p1" id="optP1"></option>
+        <option value="p2" id="optP2"></option>
+        <option value="split" id="optsplit">Patungan Berdua (Bagi Rata)</option>
       </select>
       <input id="txDesc" placeholder="Keterangan (misal: Makan siang, Titip saldo)" />
       <input id="txAmount" type="text" inputmode="numeric" placeholder="Nominal (contoh: Rp 200.000)" oninput="formatRupiahInput(this)" />
@@ -150,8 +150,8 @@ const firebaseConfig = {
 
     let state = JSON.parse(localStorage.getItem('docketpay_state')) || {
       room: PRIVATE_ROOM_ID,
-      p1: 'Zacky',
-      p2: 'Tsani',
+      p1: '',
+      p2: '',
       transactions: []
     };
 
@@ -171,10 +171,10 @@ const firebaseConfig = {
     window.addEventListener('offline', updateNetBadge);
 
     function render() {
-      document.getElementById('labelP1').textContent = 'Jatah ' + state.p1;
-      document.getElementById('labelP2').textContent = 'Jatah ' + state.p2;
-      document.getElementById('optP1').textContent = 'Khusus ' + state.p1;
-      document.getElementById('optP2').textContent = 'Khusus ' + state.p2;
+      document.getElementById('labelP1').textContent = '' + state.p1;
+      document.getElementById('labelP2').textContent = '' + state.p2;
+      document.getElementById('optP1').textContent = '' + state.p1;
+      document.getElementById('optP2').textContent = '' + state.p2;
 
       let b1 = 0, b2 = 0;
       const listEl = document.getElementById('txList');
