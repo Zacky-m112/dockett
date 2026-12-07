@@ -75,6 +75,14 @@
       width: auto;
       margin-top: 0;
     }
+
+    .month-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .month-header select { width: auto; margin-top: 0; padding: 7px 10px; font-size: 13px; }
+    .day-group { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-top: 12px; background: rgba(15, 23, 42, 0.45); }
+    .day-header { background: var(--sub); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+    .day-summary { display: flex; gap: 8px; font-size: 11px; }
+    .tx-right { display: flex; align-items: center; gap: 8px; }
+    .del-btn { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); border-radius: 8px; padding: 4px 8px; font-size: 12px; width: auto; margin-top: 0; }
     
   </style>
 </head>
@@ -135,10 +143,22 @@
 
     <!-- RIWAYAT TRANSAKSI -->
     <div class="card">
-      <strong>Riwayat Transaksi</strong>
-      <div id="txList" style="margin-top:8px"></div>
+      <div class="month-header">
+        <strong>Rekap & Riwayat Harian</strong>
+        <select id="monthFilter" onchange="render()"></select>
+      </div>
+      <div class="grid-2" style="margin-bottom: 6px;">
+        <div class="sub-card">
+          <small>Masuk Bulan Ini</small>
+          <strong class="plus" id="monthIncome">Rp 0</strong>
+        </div>
+        <div class="sub-card">
+          <small>Keluar Bulan Ini</small>
+          <strong class="minus" id="monthExpense">Rp 0</strong>
+        </div>
+      </div>
+      <div id="txList"></div>
     </div>
-  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -170,6 +190,33 @@ const firebaseConfig = {
 
     const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDayHeader(isoDate) {
+      if (!isoDate) return 'Riwayat Sebelumnya';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatMonthLabel(ym) {
+      if (ym === 'ALL') return 'Semua Bulan';
+      const [y, m] = ym.split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    }
+
+    function syncMonthDropdown() {
+      const select = document.getElementById('monthFilter');
+      const currentVal = select.value || getTodayISO().slice(0, 7);
+      const months = new Set([getTodayISO().slice(0, 7)]);
+      state.transactions.forEach(tx => { if (tx.isoDate) months.add(tx.isoDate.slice(0, 7)); });
+      const sortedMonths = Array.from(months).sort().reverse();
+      select.innerHTML = sortedMonths.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join('') + `<option value="ALL">Semua Waktu</option>`;
+      select.value = sortedMonths.includes(currentVal) || currentVal === 'ALL' ? currentVal : sortedMonths[0];
+    }
+
     window.formatRupiahInput = (el) => {
       let angka = el.value.replace(/\D/g, '');
       el.value = angka ? 'Rp ' + Number(angka).toLocaleString('id-ID') : '';
@@ -189,32 +236,75 @@ const firebaseConfig = {
       document.getElementById('optP1').textContent = '' + state.p1;
       document.getElementById('optP2').textContent = '' + state.p2;
 
-      let b1 = 0, b2 = 0;
-      const listEl = document.getElementById('txList');
-      listEl.innerHTML = '';
+      syncMonthDropdown();
+      const selectedMonth = document.getElementById('monthFilter').value;
 
-      state.transactions.slice().reverse().forEach((tx, revIdx) => {
-        const originalIdx = state.transactions.length - 1 - revIdx;
+      let b1 = 0, b2 = 0;
+      state.transactions.forEach(tx => {
         const sign = tx.type === 'income' ? 1 : -1;
         if (tx.owner === 'p1') b1 += sign * tx.amount;
         else if (tx.owner === 'p2') b2 += sign * tx.amount;
         else if (tx.owner === 'split') { b1 += sign * (tx.amount / 2); b2 += sign * (tx.amount / 2); }
-
-        const who = tx.owner === 'p1' ? state.p1 : tx.owner === 'p2' ? state.p2 : 'Patungan';
-        listEl.innerHTML += `
-          <div class="tx-item">
-            <div>
-              <div style="font-weight:600; font-size:14px">${tx.desc}</div>
-              <small style="color:var(--muted)">${who} • ${tx.date}</small>
-            </div>
-            <div class="tx-right">
-              <div class="${tx.type === 'income' ? 'plus' : 'minus'}">
-                ${tx.type === 'income' ? '+' : '-'}${rp(tx.amount)}
-              </div>
-              <button type="button" class="del-btn" data-idx="${originalIdx}">✕</button>
-            </div>
-          </div>`;
       });
+
+      document.getElementById('balP1').textContent = rp(b1);
+      document.getElementById('balP2').textContent = rp(b2);
+      document.getElementById('totalBalance').textContent = rp(b1 + b2);
+
+      let mIn = 0, mOut = 0;
+      const groups = {};
+      state.transactions.forEach((tx, idx) => {
+        const txMonth = tx.isoDate ? tx.isoDate.slice(0, 7) : 'LEGACY';
+        if (selectedMonth !== 'ALL' && txMonth !== selectedMonth) return;
+        if (tx.type === 'income') mIn += tx.amount; else mOut += tx.amount;
+
+        const key = tx.isoDate || '0000-00-00';
+        if (!groups[key]) groups[key] = { items: [], inc: 0, exp: 0 };
+        groups[key].items.push({ ...tx, originalIdx: idx });
+        if (tx.type === 'income') groups[key].inc += tx.amount; else groups[key].exp += tx.amount;
+      });
+
+      document.getElementById('monthIncome').textContent = '+' + rp(mIn);
+      document.getElementById('monthExpense').textContent = '-' + rp(mOut);
+
+      const listEl = document.getElementById('txList');
+      const sortedDays = Object.keys(groups).sort().reverse();
+      if (!sortedDays.length) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:13px; padding:16px 0;">Belum ada transaksi di bulan ini.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = sortedDays.map(dayKey => {
+        const g = groups[dayKey];
+        const title = dayKey === '0000-00-00' ? 'Riwayat Lama' : formatDayHeader(dayKey);
+        const itemsHtml = g.items.slice().reverse().map(tx => {
+          const who = tx.owner === 'p1' ? state.p1 : tx.owner === 'p2' ? state.p2 : 'Patungan';
+          return `
+            <div class="tx-item">
+              <div>
+                <div style="font-weight:600; font-size:14px">${tx.desc}</div>
+                <small style="color:var(--muted)">${who}</small>
+              </div>
+              <div class="tx-right">
+                <div class="${tx.type === 'income' ? 'plus' : 'minus'}">${tx.type === 'income' ? '+' : '-'}${rp(tx.amount)}</div>
+                <button type="button" class="del-btn" data-idx="${tx.originalIdx}">✕</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="day-group">
+            <div class="day-header">
+              <span>${title}</span>
+              <div class="day-summary">
+                ${g.inc > 0 ? `<span class="plus">+${rp(g.inc)}</span>` : ''}
+                ${g.exp > 0 ? `<span class="minus">-${rp(g.exp)}</span>` : ''}
+              </div>
+            </div>
+            ${itemsHtml}
+          </div>`;
+      }).join('');
+    };
 
       document.getElementById('balP1').textContent = rp(b1);
       document.getElementById('balP2').textContent = rp(b2);
@@ -264,12 +354,35 @@ const firebaseConfig = {
       document.getElementById('optSplit').style.display = isIncome ? 'none' : 'block';
     };
 
-    window.addTransaction = () => {
+window.addTransaction = () => {
       const type = document.getElementById('txType').value;
       const owner = document.getElementById('txOwner').value;
       const desc = document.getElementById('txDesc').value.trim() || (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
       const amount = Number(document.getElementById('txAmount').value.replace(/\D/g, ''));
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
+
+      state.transactions.push({
+        id: Date.now(),
+        type,
+        owner,
+        desc,
+        amount,
+        isoDate: getTodayISO(),
+        date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+      });
+      document.getElementById('txDesc').value = '';
+      document.getElementById('txAmount').value = '';
+      render();
+      pushToCloud();
+    };
+
+    document.getElementById('txList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.del-btn');
+      if (!btn) return;
+      state.transactions.splice(Number(btn.getAttribute('data-idx')), 1);
+      render();
+      pushToCloud();
+    });
       
       state.transactions.push({
         id: Date.now(), type, owner, desc, amount,
