@@ -34,7 +34,7 @@
     .saldo-total { font-size: 28px; font-weight: 800; color: var(--primary); margin: 4px 0 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .sub-card { background: var(--sub); padding: 10px; border-radius: 12px; }
-    .sub-card small { color: var(--muted); display: block; font-size: 12px; }
+    .sub-card small { color: var(--muted); display: block; font-size: 12px; min-height: 16px; }
     .sub-card strong { font-size: 16px; color: var(--text); }
     input, select, button {
       width: 100%;
@@ -58,24 +58,11 @@
       margin-top: 2px;
       text-decoration: underline;
     }
-    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); }
     .tx-item:last-child { border-bottom: none; }
     .plus { color: #4ade80; font-weight: 700; }
     .minus { color: #f87171; font-weight: 700; }
     .hidden { display: none; }
-
-    .tx-right { display: flex; align-items: center; gap: 10px; }
-    .del-btn {
-      background: rgba(239, 68, 68, 0.15);
-      color: #f87171;
-      border: 1px solid rgba(248, 113, 113, 0.3);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 12px;
-      width: auto;
-      margin-top: 0;
-    }
-
     .month-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
     .month-header select { width: auto; margin-top: 0; padding: 7px 10px; font-size: 13px; }
     .day-group { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-top: 12px; background: rgba(15, 23, 42, 0.45); }
@@ -83,7 +70,6 @@
     .day-summary { display: flex; gap: 8px; font-size: 11px; }
     .tx-right { display: flex; align-items: center; gap: 8px; }
     .del-btn { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); border-radius: 8px; padding: 4px 8px; font-size: 12px; width: auto; margin-top: 0; }
-    
   </style>
 </head>
 <body>
@@ -97,7 +83,7 @@
       <span id="netStatus" class="badge online">Online</span>
     </div>
 
-    <!-- PANEL UBAH NAMA (MUNCUL SAAT DIKLIK "UBAH NAMA") -->
+    <!-- PANEL UBAH NAMA -->
     <div id="editNameBox" class="card hidden">
       <strong>Ubah Nama Pengguna</strong>
       <input id="editP1" placeholder="Nama Orang 1" />
@@ -134,14 +120,14 @@
       <select id="txOwner">
         <option value="p1" id="optP1"></option>
         <option value="p2" id="optP2"></option>
-        <option value="split" id="optsplit">Patungan Berdua (Bagi Rata)</option>
+        <option value="split" id="optSplit">Patungan Berdua (Bagi Rata)</option>
       </select>
       <input id="txDesc" placeholder="Keterangan (misal: Makan siang, Titip saldo)" />
       <input id="txAmount" type="text" inputmode="numeric" placeholder="Nominal (contoh: Rp 200.000)" oninput="formatRupiahInput(this)" />
       <button onclick="addTransaction()">Simpan Catatan</button>
     </div>
 
-    <!-- RIWAYAT TRANSAKSI -->
+    <!-- REKAP & RIWAYAT HARIAN -->
     <div class="card">
       <div class="month-header">
         <strong>Rekap & Riwayat Harian</strong>
@@ -159,26 +145,24 @@
       </div>
       <div id="txList"></div>
     </div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // TEMPEL KONFIGURASI FIREBASE KAMU DI SINI:
-const firebaseConfig = {
-  apiKey: "AIzaSyDxi0govDBrwnuHvOswUTJpNJ4stC-Qli0",
-  authDomain: "dompetkita-63f17.firebaseapp.com",
-  projectId: "dompetkita-63f17",
-  storageBucket: "dompetkita-63f17.firebasestorage.app",
-  messagingSenderId: "725237895857",
-  appId: "1:725237895857:web:19e85b4d67b733cdb6c890",
-  measurementId: "G-J5GNWKW007"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyDxi0govDBrwnuHvOswUTJpNJ4stC-Qli0",
+      authDomain: "dompetkita-63f17.firebaseapp.com",
+      projectId: "dompetkita-63f17",
+      storageBucket: "dompetkita-63f17.firebasestorage.app",
+      messagingSenderId: "725237895857",
+      appId: "1:725237895857:web:19e85b4d67b733cdb6c890",
+      measurementId: "G-J5GNWKW007"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
-    // RUANG KHUSUS BERDUA (LANGSUNG TERBUKA TANPA LOGIN)
     const PRIVATE_ROOM_ID = 'Docket_Pribadi';
 
     let state = JSON.parse(localStorage.getItem('docketpay_state')) || {
@@ -231,10 +215,10 @@ const firebaseConfig = {
     window.addEventListener('offline', updateNetBadge);
 
     window.render = () => {
-      document.getElementById('labelP1').textContent = '' + state.p1;
-      document.getElementById('labelP2').textContent = '' + state.p2;
-      document.getElementById('optP1').textContent = '' + state.p1;
-      document.getElementById('optP2').textContent = '' + state.p2;
+      document.getElementById('labelP1').textContent = state.p1 || '';
+      document.getElementById('labelP2').textContent = state.p2 || '';
+      document.getElementById('optP1').textContent = state.p1 || 'Orang 1';
+      document.getElementById('optP2').textContent = state.p2 || 'Orang 2';
 
       syncMonthDropdown();
       const selectedMonth = document.getElementById('monthFilter').value;
@@ -246,7 +230,11 @@ const firebaseConfig = {
         else if (tx.owner === 'p2') b2 += sign * tx.amount;
         else if (tx.owner === 'split') { b1 += sign * (tx.amount / 2); b2 += sign * (tx.amount / 2); }
       });
-      
+
+      document.getElementById('balP1').textContent = rp(b1);
+      document.getElementById('balP2').textContent = rp(b2);
+      document.getElementById('totalBalance').textContent = rp(b1 + b2);
+
       let mIn = 0, mOut = 0;
       const groups = {};
       state.transactions.forEach((tx, idx) => {
@@ -274,7 +262,7 @@ const firebaseConfig = {
         const g = groups[dayKey];
         const title = dayKey === '0000-00-00' ? 'Riwayat Lama' : formatDayHeader(dayKey);
         const itemsHtml = g.items.slice().reverse().map(tx => {
-          const who = tx.owner === 'p1' ? state.p1 : tx.owner === 'p2' ? state.p2 : 'Patungan';
+          const who = tx.owner === 'p1' ? (state.p1 || 'Orang 1') : tx.owner === 'p2' ? (state.p2 || 'Orang 2') : 'Patungan';
           return `
             <div class="tx-item">
               <div>
@@ -302,11 +290,6 @@ const firebaseConfig = {
       }).join('');
     };
 
-      document.getElementById('balP1').textContent = rp(b1);
-      document.getElementById('balP2').textContent = rp(b2);
-      document.getElementById('totalBalance').textContent = rp(b1 + b2);
-    }
-
     async function pushToCloud() {
       localStorage.setItem('docketpay_state', JSON.stringify(state));
       if (!navigator.onLine) return;
@@ -329,8 +312,8 @@ const firebaseConfig = {
       const box = document.getElementById('editNameBox');
       box.classList.toggle('hidden');
       if (!box.classList.contains('hidden')) {
-        document.getElementById('editP1').value = state.p1;
-        document.getElementById('editP2').value = state.p2;
+        document.getElementById('editP1').value = state.p1 || '';
+        document.getElementById('editP2').value = state.p2 || '';
       }
     };
 
@@ -350,7 +333,7 @@ const firebaseConfig = {
       document.getElementById('optSplit').style.display = isIncome ? 'none' : 'block';
     };
 
-window.addTransaction = () => {
+    window.addTransaction = () => {
       const type = document.getElementById('txType').value;
       const owner = document.getElementById('txOwner').value;
       const desc = document.getElementById('txDesc').value.trim() || (type === 'income' ? 'Pemasukan' : 'Pengeluaran');
@@ -358,7 +341,8 @@ window.addTransaction = () => {
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
 
       state.transactions.push({
-        id: Date.now(),type,owner,desc,amount,isoDate: getTodayISO(),
+        id: Date.now(), type, owner, desc, amount,
+        isoDate: getTodayISO(),
         date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
       });
       document.getElementById('txDesc').value = '';
@@ -374,7 +358,7 @@ window.addTransaction = () => {
       render();
       pushToCloud();
     });
-     
+
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
     updateNetBadge();
     render();
