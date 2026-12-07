@@ -230,7 +230,7 @@ const firebaseConfig = {
     window.addEventListener('online', () => { updateNetBadge(); pushToCloud(); });
     window.addEventListener('offline', updateNetBadge);
 
-    function render() {
+    window.render = () => {
       document.getElementById('labelP1').textContent = '' + state.p1;
       document.getElementById('labelP2').textContent = '' + state.p2;
       document.getElementById('optP1').textContent = '' + state.p1;
@@ -246,11 +246,7 @@ const firebaseConfig = {
         else if (tx.owner === 'p2') b2 += sign * tx.amount;
         else if (tx.owner === 'split') { b1 += sign * (tx.amount / 2); b2 += sign * (tx.amount / 2); }
       });
-
-      document.getElementById('balP1').textContent = rp(b1);
-      document.getElementById('balP2').textContent = rp(b2);
-      document.getElementById('totalBalance').textContent = rp(b1 + b2);
-
+      
       let mIn = 0, mOut = 0;
       const groups = {};
       state.transactions.forEach((tx, idx) => {
@@ -362,12 +358,7 @@ window.addTransaction = () => {
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
 
       state.transactions.push({
-        id: Date.now(),
-        type,
-        owner,
-        desc,
-        amount,
-        isoDate: getTodayISO(),
+        id: Date.now(),type,owner,desc,amount,isoDate: getTodayISO(),
         date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
       });
       document.getElementById('txDesc').value = '';
@@ -383,27 +374,7 @@ window.addTransaction = () => {
       render();
       pushToCloud();
     });
-      
-      state.transactions.push({
-        id: Date.now(), type, owner, desc, amount,
-        date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
-      });
-      document.getElementById('txDesc').value = '';
-      document.getElementById('txAmount').value = '';
-      render();
-      pushToCloud();
-    };
-
-    document.getElementById('txList').addEventListener('click', (e) => {
-      const btn = e.target.closest('.del-btn');
-      if (!btn) return;
-      const idx = Number(btn.getAttribute('data-idx'));
-      if (!confirm('Hapus catatan transaksi ini?')) return;
-      state.transactions.splice(idx, 1);
-      render();
-      pushToCloud();
-    });
-
+     
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
     updateNetBadge();
     render();
